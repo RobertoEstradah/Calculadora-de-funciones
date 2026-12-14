@@ -16,7 +16,7 @@ function reposo() {
   b.disabled = !listo;
   b.textContent = listo ? 'Calcular' : 'Cargando Python…';
   $('resultados').removeAttribute('aria-busy');
-  if (listo) estado(scipy ? 'Python, SymPy y SciPy listos' : 'Python listo · cargando SciPy para lo numérico…', scipy ? 'listo' : 'cargando');
+  if (listo) estado(scipy ? 'Python, SymPy y SciPy listos' : 'Python y SymPy listos · cargando SciPy…', scipy ? 'listo' : 'cargando');
 }
 
 function falloCarga() {
@@ -150,7 +150,7 @@ function pintar(r, guardado) {
     const [fd, fi] = d.querySelectorAll('.formula');
     tex(fd, `\\frac{\\partial f}{\\partial ${f.var}} = ${f.derivada}`);
     if (f.cerrada) tex(fi, `\\int f\\,d${f.var} = ${f.integral}`); else fi.remove();  // sin forma cerrada solo repetiría ∫ f
-    d.querySelector('.cifras').innerHTML = `<span>en (${punto}): numérica <b></b></span><span>exacta <b></b></span><span>diferencia <i></i></span>`;
+    d.querySelector('.cifras').innerHTML = `<span class="comp-t">Comprobación en (${punto})</span><span>numérica <b></b></span><span>exacta <b></b></span><span>diferencia <i></i></span>`;
     const [bn, be] = d.querySelectorAll('.cifras b');
     bn.textContent = fmt(f.num); be.textContent = fmt(f.exacta);
     d.querySelector('.cifras i').textContent = f.num == null || f.exacta == null ? '—' : Math.abs(f.num - f.exacta).toExponential(1).replace('-', '−');
@@ -164,6 +164,8 @@ function pintar(r, guardado) {
   tex($('integral-rotulo'), L.length === 1 ? `\\int_{${L[0][0]}}^{${L[0][1]}} f\\,d${r.vars[0]} =`
     : `${['\\iint', '\\iiint'][L.length - 2]}_{${L.map(l => `[${l[0]},\\,${l[1]}]`).join('\\times')}} f\\,${dif} =`);
   graficar(r);
+  // en celular el resultado queda bajo el formulario: se baja a la gráfica tras calcular
+  if (!guardado && innerWidth <= 900) document.querySelector('.grafica-sec').scrollIntoView({ block: 'start' });
   if (guardado) pintarIntegral(r);
   else { pintarIntegral({ espera: scipy ? 'Calculando con SciPy…' : 'Se calcula cuando cargue SciPy…' }); if (scipy) pedir('numerica', entradaUltima); }
 }
@@ -172,7 +174,7 @@ function pintarIntegral(r) {
   if (ultima && r.integral != null) ultima.integral = r.integral;
   const el = $('integral');
   el.classList.toggle('espera', !!(r.espera || r.error));
-  el.textContent = r.espera ? r.espera : r.error ? `No se pudo: ${r.error}` : fmt(r.integral);
+  el.textContent = r.espera ? r.espera : r.error ? `No se pudo calcular: ${r.error}` : fmt(r.integral);
 }
 
 // ---------- gráfica ----------

@@ -44,7 +44,8 @@ code { font-size: .88em; }
 [data-theme="dark"] .sol, :root:not([data-theme="dark"]) .luna { display: none; }
 
 /* cabecera corta: lo primero que se ve es la herramienta con su resultado */
-.cabecera { padding-top: 1.2rem; padding-bottom: 1.2rem; }
+.cabecera { padding-top: 1.2rem; padding-bottom: 1.2rem; display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap; }
+.ver-video { font-size: .9rem; font-weight: 600; white-space: nowrap; }
 h1 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); line-height: 1.12; letter-spacing: -.03em; font-weight: 600; margin: 0 0 .35rem; text-wrap: balance; }
 .sub { margin: 0; color: var(--muted); max-width: 72ch; }
 
@@ -82,7 +83,8 @@ label { display: grid; gap: .3rem; font-size: .8rem; color: var(--muted); font-w
 .punto.cargando { animation: latido 1.2s var(--ease) infinite; }
 .punto.listo { background: var(--ink); }
 @keyframes latido { 50% { opacity: .25; } }
-.ejemplos { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ejemplos { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .2rem; }
+.ejemplos .nota { margin-right: .2rem; }
 .chip { font: inherit; font-size: .8rem; font-weight: 500; min-height: 32px; padding: .3rem .75rem; border-radius: 99px; border: 1px solid rgb(var(--ink-rgb) / .2); background: transparent; color: var(--muted); cursor: pointer; transition: color .25s var(--ease), border-color .25s var(--ease); }
 .chip:hover { color: var(--text); border-color: var(--ink); }
 .error { margin: 0; font-size: .88rem; color: var(--error); }
@@ -103,7 +105,14 @@ label { display: grid; gap: .3rem; font-size: .8rem; color: var(--muted); font-w
 .aviso-viejo { margin: .4rem 0 0; font-size: .8rem; font-weight: 600; }
 .viejo .grafica, .viejo.resultados > :not(h2) { opacity: .4; transition: opacity .25s var(--ease); }
 
-main.tarjeta, .video { width: min(100% - 3rem, 976px); margin: 0 auto 2rem; }
+main.tarjeta { width: min(100% - 3rem, 976px); margin: 0 auto 1.25rem; }
+.resultados { display: flex; flex-direction: column; }
+/* video y cómo funciona, juntos antes del cierre */
+.final { width: min(100% - 3rem, 976px); margin: 0 auto 2rem; display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.25rem; align-items: start; }
+.como p { margin: .7rem 0 0; font-size: .92rem; color: var(--muted); }
+.como p:first-of-type { margin-top: 1rem; }
+.cierre { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; margin-bottom: .6rem; }
+.cierre .btn { text-decoration: none; }
 .video video { display: block; width: 100%; height: auto; margin-top: 1rem; border-radius: 16px; background: #1F1E1C; }
 .funcion { margin: 1rem 0 1.2rem; padding: .9rem 1rem; background: var(--bg-2); border-radius: 16px; overflow-x: auto; font-size: 1.05rem; }
 .funcion:empty { display: none; }
@@ -112,7 +121,9 @@ main.tarjeta, .video { width: min(100% - 3rem, 976px); margin: 0 auto 2rem; }
 .fila h3 { margin: 0; font-size: .82rem; color: var(--muted); font-weight: 600; }
 .formula { overflow-x: auto; overflow-y: hidden; padding: .1rem 0; }
 .cifras { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .82rem; color: var(--muted); margin: 0; }
-.cifras b { font-family: var(--mono); font-weight: 500; color: var(--dato-texto); font-variant-numeric: tabular-nums; }
+.cifras { font-size: .9rem; }
+.cifras .comp-t { flex-basis: 100%; font-weight: 600; color: var(--text); font-size: .82rem; }
+.cifras b { font-size: 1rem; font-family: var(--mono); font-weight: 500; color: var(--dato-texto); font-variant-numeric: tabular-nums; }
 .cifras i { font-family: var(--mono); font-style: normal; font-variant-numeric: tabular-nums; }
 #nota-integral { margin-top: .8rem; }
 .integral-caja { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: .9rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; }
@@ -126,14 +137,15 @@ footer b { color: var(--text); font-weight: 600; }
 .mas { color: var(--text); font-weight: 600; }
 
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; }
+  .app, .final { grid-template-columns: 1fr; }
+  /* en celular la integral, el dato principal, va justo bajo la fórmula */
+  .resultados h2 { order: 0; } .funcion { order: 1; } .integral-caja { order: 2; margin-top: 0; border-top: 0; padding-top: 0; } .filas { order: 3; margin-top: 1rem; } #nota-integral { order: 4; }
   .grafica { min-height: 340px; flex: none; height: 340px; }
 }
 @media (max-width: 600px) {
   .marca span { display: none; }
   .sub { font-size: .92rem; }
   .rango .campo { font-size: 1rem; }  /* iOS acerca la página en campos de menos de 16 px */
-  .ejemplos { flex-wrap: nowrap; overflow-x: auto; margin: 0 -.2rem; padding: 0 .2rem 2px; }
   .chip { min-height: 44px; white-space: nowrap; }
   .filas { grid-template-columns: 1fr; }
 }
@@ -141,4 +153,3 @@ footer b { color: var(--text); font-weight: 600; }
   html { scroll-behavior: auto; }
   .punto.cargando { animation: none; }
 }
-@media (max-width: 600px) { .nav-links a[href*="github.com"] { display: none; } }  /* el pie ya enlaza al código */
