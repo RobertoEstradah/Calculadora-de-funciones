@@ -1,7 +1,6 @@
 import ast
 import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr, standard_transformations, convert_xor
-from scipy.integrate import nquad
 
 # Nodos permitidos en una expresión: números, nombres, operadores y llamadas a funciones por nombre.
 # parse_expr usa eval por dentro, así que se revisa antes: nada de atributos, índices, cadenas ni lambdas.
@@ -14,7 +13,7 @@ def validar(expresion, variables):
     try:
         arbol = ast.parse(expresion, mode="eval")
     except SyntaxError as e:
-        raise ValueError(f"Expresión mal escrita: {e.msg}") from None
+        raise ValueError("Expresión mal escrita: revisa operadores y paréntesis") from None
     for nodo in ast.walk(arbol):
         if not isinstance(nodo, _NODOS):
             raise ValueError(f"No permitido en una expresión: {type(nodo).__name__}")
@@ -146,6 +145,7 @@ class FunctionCalculator:
         Raises:
             ValueError: Si el número de variables no está entre 1 y 3.
         """
+        from scipy.integrate import nquad  # aquí y no arriba: la versión web carga SciPy después de SymPy
         n = len(self.variables)
         if not 1 <= n <= 3:
             raise ValueError("La integral numérica solo está implementada para 1 a 3 variables")

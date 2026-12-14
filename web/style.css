@@ -1,0 +1,116 @@
+/* Mismo sistema que el portafolio de Roberto y el demo de Liga MX (DESIGN.md): Stone en claro, Graphite en oscuro.
+   El naranja es dato: la curva, la superficie y los resultados numéricos. */
+:root {
+  --bg: #DAD6CD; --bg-2: #EFEBE2; --card: #FBF6ED; --text: #27241D; --muted: #56524B;
+  --ink-rgb: 39 36 29; --line: rgb(var(--ink-rgb) / .12); --ink: #27241D; --ink-hover: #3D3A33; --campo: #FBF6ED;
+  --dato: #D55E00; --dato-texto: #A84A00; --error: #9E2A16;
+  --sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #1F1E1C; --bg-2: #262523; --card: #2B2A28; --text: #F8F7F4; --muted: #A3A19F;
+  --ink-rgb: 248 247 244; --ink: #F8F7F4; --ink-hover: #D9D7D4; --campo: #333230;
+  --dato: #F07A2A; --dato-texto: #FF9B57; --error: #FF8A73;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+code, .mono { font-family: var(--mono); }
+code { font-size: .88em; }
+
+.saltar { position: absolute; left: -999px; top: .5rem; background: var(--ink); color: var(--card); padding: .5rem 1rem; border-radius: 8px; z-index: 10; }
+.saltar:focus { left: .5rem; }
+
+.nav, .hero, main, footer { max-width: 1080px; margin: 0 auto; padding-left: 1.5rem; padding-right: 1.5rem; }
+.nav { display: flex; justify-content: space-between; align-items: center; height: 64px; gap: 1rem; }
+.marca { font-weight: 600; text-decoration: none; letter-spacing: -.01em; }
+.marca span { color: var(--muted); font-weight: 500; }
+.nav-der { display: flex; align-items: center; gap: 1.2rem; }
+.nav-links { display: flex; gap: 1.6rem; font-size: .9rem; font-weight: 500; }
+.nav-links a { text-decoration: none; color: var(--muted); transition: color .25s var(--ease); }
+.nav-links a:hover { color: var(--text); }
+.tema { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgb(var(--ink-rgb) / .18); background: transparent; color: var(--text); cursor: pointer; }
+.tema:hover { background: rgb(var(--ink-rgb) / .06); }
+.tema svg { width: 18px; height: 18px; }
+[data-theme="dark"] .sol, :root:not([data-theme="dark"]) .luna { display: none; }
+
+.hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(2rem, 5vw, 4rem); align-items: start; padding-top: clamp(2.5rem, 6vw, 4.5rem); padding-bottom: 2.5rem; }
+h1 { font-size: clamp(2.1rem, 4.6vw, 3.3rem); line-height: 1.05; letter-spacing: -.035em; font-weight: 600; margin: 0 0 1.1rem; text-wrap: balance; }
+.lead { font-size: 1.08rem; color: var(--muted); margin: 0 0 1.4rem; max-width: 46ch; }
+.estado { margin: 0 0 1.8rem; font-size: .85rem; color: var(--muted); }
+.punto { display: inline-block; vertical-align: middle; margin: -2px .55rem 0 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.punto.cargando { animation: latido 1.2s var(--ease) infinite; }
+.punto.listo { background: var(--dato); }
+@keyframes latido { 50% { opacity: .25; } }
+.pila { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; font-size: .92rem; color: var(--muted); max-width: 46ch; }
+.pila li { padding-top: .55rem; border-top: 1px solid var(--line); }
+.pila b { display: block; color: var(--text); font-weight: 600; font-size: .82rem; }
+
+.tarjeta { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: clamp(1.3rem, 3vw, 2rem); min-width: 0; }
+.hero-tarjeta { box-shadow: 0 1px 3px rgb(var(--ink-rgb) / .08), 0 12px 40px rgb(var(--ink-rgb) / .10); display: grid; gap: .9rem; }
+h2 { font-size: 1.2rem; letter-spacing: -.02em; font-weight: 600; margin: 0; }
+label { display: grid; gap: .3rem; font-size: .8rem; color: var(--muted); font-weight: 500; }
+.campo { font-size: 1rem; color: var(--text); padding: .65rem .8rem; border: 1px solid rgb(var(--ink-rgb) / .18); border-radius: 14px; background: var(--campo); min-width: 0; width: 100%; }
+.campo:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgb(var(--ink-rgb) / .12); }
+.campo[aria-invalid="true"] { border-color: var(--error); }
+.ayuda { margin: -.4rem 0 0; font-size: .8rem; color: var(--muted); }
+
+.rangos { display: grid; gap: .5rem; }
+.rango { display: grid; grid-template-columns: 2.2rem repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: end; }
+.rango .var { font-family: var(--mono); font-weight: 500; padding-bottom: .65rem; text-align: center; }
+.rango .campo { padding: .5rem .6rem; font-size: .92rem; }
+
+.acciones { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: space-between; margin-top: .3rem; }
+.btn { font: inherit; display: inline-flex; align-items: center; height: 44px; padding: 0 1.4rem; border-radius: 24px; font-weight: 600; font-size: .92rem; border: 0; cursor: pointer;
+  transition: background .25s var(--ease), transform .25s var(--ease), opacity .25s var(--ease); }
+.btn:active { transform: translateY(1px); }
+.btn-pri { background: var(--ink); color: var(--card); }
+.btn-pri:hover { background: var(--ink-hover); }
+.btn:disabled { opacity: .45; cursor: progress; }
+.ejemplos { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip { font: inherit; font-size: .8rem; font-weight: 500; padding: .3rem .75rem; border-radius: 99px; border: 1px solid rgb(var(--ink-rgb) / .18); background: transparent; color: var(--muted); cursor: pointer; transition: color .25s var(--ease), border-color .25s var(--ease); }
+.chip:hover { color: var(--text); border-color: var(--ink); }
+.error { margin: 0; font-size: .88rem; color: var(--error); }
+
+main { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.25rem; padding-bottom: 2rem; align-items: start; }
+.cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.nota { margin: 0; font-size: .8rem; color: var(--muted); }
+.grafica { height: 460px; margin-top: .5rem; }
+.vacio { height: 100%; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: .9rem; border: 1px dashed var(--line); border-radius: 16px; padding: 1rem; }
+
+.funcion { margin: 1rem 0 1.2rem; padding: .9rem 1rem; background: var(--bg-2); border-radius: 14px; overflow-x: auto; font-size: 1.05rem; }
+.filas { display: grid; gap: 1rem; }
+.fila { border-top: 1px solid var(--line); padding-top: .9rem; display: grid; gap: .45rem; }
+.fila h3 { margin: 0; font-size: .82rem; color: var(--muted); font-weight: 600; }
+.formula { overflow-x: auto; overflow-y: hidden; padding: .1rem 0; }
+.cifras { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .82rem; color: var(--muted); }
+.cifras b { font-family: var(--mono); font-weight: 500; color: var(--dato-texto); font-variant-numeric: tabular-nums; }
+.integral-caja { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+.rotulo { margin: 0; font-size: .82rem; color: var(--muted); font-weight: 600; }
+.grande { margin: .1rem 0 0; font-size: 1.6rem; color: var(--dato-texto); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.grande.espera { font-size: .9rem; color: var(--muted); font-family: var(--sans); }
+
+footer { padding-top: 1rem; padding-bottom: 3rem; font-size: .85rem; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .hero, main { grid-template-columns: 1fr; }
+  /* en celular la calculadora va justo después del título y la entrada; el resto, debajo */
+  .hero { gap: 0; }
+  .hero-texto { display: contents; }
+  h1 { order: 1; } .lead { order: 2; } #calc { order: 3; margin-bottom: 1.6rem; } .estado { order: 4; } .pila { order: 5; }
+  .grafica { height: 360px; }
+  .nav-links a[href="#resultados"] { display: none; }
+}
+@media (max-width: 520px) {
+  .marca span { display: none; }
+  .rango { grid-template-columns: 1.6rem repeat(3, minmax(0, 1fr)); gap: .35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .punto.cargando { animation: none; }
+}

@@ -1,8 +1,25 @@
 # Calculadora de funciones
 
-Calculadora de terminal para funciones de una a tres variables. Deriva e integra en forma simbólica con SymPy, en forma numérica con SciPy, y grafica en 2D o 3D con Matplotlib.
+Calculadora para funciones de una a tres variables. Deriva e integra en forma simbólica con SymPy, en forma numérica con SciPy, y grafica en 2D o 3D. Se usa desde la terminal o desde el navegador.
 
 ![Superficie de sin(sqrt(x^2 + y^2))](docs/superficie-3d.png)
+
+## Versión web
+
+El mismo `Funciones.py` corre en el navegador con [Pyodide](https://pyodide.org), sin servidor. La página muestra a la vez todas las derivadas e integrales simbólicas (en LaTeX, con KaTeX), la derivada numérica comparada con la exacta en un punto, la integral numérica sobre los límites y una gráfica que se puede girar (Plotly).
+
+![Versión web](docs/web.png)
+
+- `web/worker.js`: carga Pyodide con SymPy en un Web Worker, para que la página no se congele mientras calcula. SciPy se carga después, porque solo lo usa la integral numérica. Si un cálculo tarda más de 20 s, se cancela y Python se reinicia.
+- `web/app.js`: formulario, fórmulas y gráfica.
+- `vercel.json`: sirve `web/index.html` en la raíz. El worker lee `Funciones.py` y `Calculos.py` de la raíz del repositorio, así que no hay copias del código.
+
+Para probarla en local, desde la raíz del repositorio:
+
+```bash
+python -m http.server 8000
+# abrir http://localhost:8000/web/
+```
 
 ## Qué hace
 
@@ -18,7 +35,7 @@ La expresión acepta las funciones y constantes de SymPy (`sin`, `exp`, `log`, `
 
 ![Curva de x*exp(-x)*sin(3x)](docs/curva-2d.png)
 
-## Correrlo
+## Correrlo en la terminal
 
 ```bash
 pip install -r requirements.txt
