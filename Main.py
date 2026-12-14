@@ -32,16 +32,16 @@ def main():
         - Gráficos de la función en 2D o 3D.
     """
 
-    # Ingresar la expresión de la función
-    expresion = input("Introduce la expresión de la función (por ejemplo, 'x**2 + y**2 + z**2'): ")
-    
-    # Ingresar las variables
-    #variables = input("Introduce las variables (separadas por comas, por ejemplo, 'x,y,z'): ").split(',')
-
-    variables = [v.strip() for v in input("Introduce las variables (separadas por comas, por ejemplo, 'x,y,z'): ").split(',')]
-    
-    # Crear un objeto de FunctionCalculator para manejar la función ingresada
-    calc = FunctionCalculator(expresion, variables)
+    # Pedir la función hasta que se pueda interpretar
+    while True:
+        expresion = input("Introduce la expresión de la función (por ejemplo, 'sin(x)*y^2'): ")
+        variables = [v.strip() for v in input("Introduce las variables (separadas por comas, por ejemplo, 'x,y'): ").split(',')]
+        try:
+            calc = FunctionCalculator(expresion, variables)
+            break
+        except Exception as e:
+            print(f"No se pudo interpretar la función: {e}")
+    func = calc.f  # la función numérica (sympy.lambdify), en vez de eval
     
     while True:
         # Menú de opciones
@@ -54,57 +54,54 @@ def main():
         print("6. Salir")
         
         choice = input("Elige una opción (1-6): ")
-        
-        # Derivada simbólica
-        if choice == '1':
-            var = input(f"Introduce la variable para derivar ({', '.join(variables)}): ")
-            print(f"Derivada respecto a {var}:", calc.derivada(var))
-
-        # Integral simbólica
-        elif choice == '2':
-            var = input(f"Introduce la variable para integrar ({', '.join(variables)}): ")
-            print(f"Integral respecto a {var}:", calc.integral(var))
-
-        # Derivada numérica
-        elif choice == '3':
-            def func(*args):
-                return eval(expresion, dict(zip(variables, args)))
-            try:
-                # Ingresar el punto donde se quiere calcular la derivada numérica
-                punto = tuple(map(float, input(f"Introduce el punto para derivada ({', '.join(variables)}), separados por comas: ").split(',')))
-                if len(punto) != len(variables):
-                    print(f"El número de puntos debe ser igual al número de variables ({len(variables)}).")
-                    continue
-                var = input(f"Introduce la variable para derivar ({', '.join(variables)}): ")
-                print(f"Derivada numérica respecto a {var} en {punto}:", calc.derivadaNum(func, var, punto))
-            except ValueError as e:
-                print(f"Error al convertir los puntos a flotantes: {e}")
-
-        # Integral numérica
-        elif choice == '4':
-            def func(*args):
-                return eval(expresion, dict(zip(variables, args)))
-            # Ingresar los límites de integración
-            lim_str = input(f"Introduce los límites de integración (separados por punto y coma, por ejemplo, '0,1;0,1;0,1'): ")
-            lim = parse_lim(lim_str)
-            print("Integral numérica:", calc.integralNum(func, lim))
-
-        # Graficar función
-        elif choice == '5':
-            def func(*args):
-                return eval(expresion, dict(zip(variables, args)))
-            # Ingresar los límites de la gráfica
-            lim_str = input(f"Introduce los límites de la gráfica (separados por punto y coma, por ejemplo, '0,1;0,1;0,1'): ")
-            lim = parse_lim(lim_str)
-            plot(func, variables, lim, expresion)
-
-        # Salir del programa
-        elif choice == '6':
+        try:
+            opcion(choice, calc, variables, expresion, func)
+        except Exception as e:  # una entrada mal escrita no debe cerrar el programa
+            print(f"Error: {e}")
+        if choice == '6':
             break
-        
-        # Opción no válida
-        else:
-            print("Opción no válida. Inténtalo de nuevo.")
+
+
+def opcion(choice, calc, variables, expresion, func):
+    """Ejecuta una opción del menú; los errores los atrapa main()."""
+    # Derivada simbólica
+    if choice == '1':
+        var = input(f"Introduce la variable para derivar ({', '.join(variables)}): ")
+        print(f"Derivada respecto a {var}:", calc.derivada(var))
+
+    # Integral simbólica
+    elif choice == '2':
+        var = input(f"Introduce la variable para integrar ({', '.join(variables)}): ")
+        print(f"Integral respecto a {var}:", calc.integral(var))
+
+    # Derivada numérica
+    elif choice == '3':
+        # Ingresar el punto donde se quiere calcular la derivada numérica
+        punto = tuple(map(float, input(f"Introduce el punto para derivada ({', '.join(variables)}), separados por comas: ").split(',')))
+        if len(punto) != len(variables):
+            print(f"El número de puntos debe ser igual al número de variables ({len(variables)}).")
+            return
+        var = input(f"Introduce la variable para derivar ({', '.join(variables)}): ")
+        print(f"Derivada numérica respecto a {var} en {punto}:", calc.derivadaNum(func, var, punto))
+
+    # Integral numérica
+    elif choice == '4':
+        # Ingresar los límites de integración
+        lim_str = input(f"Introduce los límites de integración (separados por punto y coma, por ejemplo, '0,1;0,1;0,1'): ")
+        lim = parse_lim(lim_str)
+        print("Integral numérica:", calc.integralNum(func, lim))
+
+    # Graficar función
+    elif choice == '5':
+        # Ingresar los límites de la gráfica
+        lim_str = input(f"Introduce los límites de la gráfica (separados por punto y coma, por ejemplo, '0,1;0,1;0,1'): ")
+        lim = parse_lim(lim_str)
+        plot(func, variables, lim, expresion)
+
+    # Opción no válida
+    elif choice != '6':
+        print("Opción no válida. Inténtalo de nuevo.")
+
 
 if __name__ == "__main__":
     main()
