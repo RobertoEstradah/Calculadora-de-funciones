@@ -1,4 +1,4 @@
-// Interfaz de la calculadora: arma la entrada, se la pasa al worker de Python y pinta lo que vuelve.
+// Interfaz de Escorzo: arma la entrada, se la pasa al worker de Python y pinta lo que vuelve.
 const $ = id => document.getElementById(id);
 const LIMITE_MS = 20000;  // si SymPy o SciPy tardan más, se reinicia el worker
 let worker, listo = false, scipy = false, id = 0, reloj, ultima, entradaUltima, primeraVez = true, inicial;
@@ -215,7 +215,7 @@ function graficar(r) {
 }
 
 // ---------- exportar ----------
-const NOMBRE = 'calculadora-de-funciones';
+const NOMBRE = 'escorzo';
 const archivo = () => `${NOMBRE}-${entradaUltima.expresion.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'grafica'}`;
 
 // script que reproduce la gráfica: misma expresión (parse_expr con ^), mismos límites, colores de la página

@@ -30,6 +30,10 @@ code { font-size: .88em; }
 .nav { display: flex; justify-content: space-between; align-items: center; height: 64px; gap: 1rem; }
 .marca { font-weight: 600; text-decoration: none; letter-spacing: -.01em; }
 .marca span { color: var(--muted); font-weight: 500; }
+/* logotipo: escorzo en minúsculas, la o final en el naranja de los datos (la única vez que no marca un dato) */
+.marca { font-size: 1.15rem; letter-spacing: -.03em; }
+.marca i { font-style: normal; color: var(--dato); }
+.marca span { font-size: .9rem; letter-spacing: -.01em; }
 .nav-der { display: flex; align-items: center; gap: 1.2rem; }
 .nav-links { display: flex; gap: 1.6rem; font-size: .9rem; font-weight: 500; }
 .nav-links a { text-decoration: none; color: var(--muted); transition: color .25s var(--ease); }

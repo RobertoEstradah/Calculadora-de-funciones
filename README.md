@@ -1,6 +1,6 @@
-# Calculadora de funciones
+# Escorzo
 
-Calculadora para funciones de una a tres variables. Deriva e integra en forma simbólica con SymPy, en forma numérica con SciPy, y grafica en 2D o 3D. Se usa desde la terminal o desde el navegador.
+Calculadora para funciones de una a tres variables. Deriva e integra en forma simbólica con SymPy, en forma numérica con SciPy, y grafica en 2D o 3D. Se usa desde la terminal o desde el navegador. El nombre viene del dibujo: el escorzo es cómo se ve una superficie en perspectiva.
 
 ![Superficie de sin(sqrt(x^2 + y^2))](docs/superficie-3d.png)
 
