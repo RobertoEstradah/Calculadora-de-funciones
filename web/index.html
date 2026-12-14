@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Calculadora de funciones · SymPy en el navegador</title>
-  <meta name="description" content="Deriva, integra y grafica funciones de una a tres variables. El código Python (SymPy y SciPy) corre en el navegador con Pyodide, sin servidor." />
+  <meta name="description" content="Derivadas, integrales y gráficas de funciones de 1 a 3 variables. El código Python (SymPy y SciPy) corre en el navegador con Pyodide, sin servidor." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -18,13 +18,13 @@
   </script>
 </head>
 <body>
-  <a class="saltar" href="#calc">Saltar a la calculadora</a>
+  <a class="saltar" href="#expr">Saltar a la calculadora</a>
   <nav class="nav" aria-label="Principal">
     <a class="marca" href="#">Calculadora de funciones <span>· SymPy en el navegador</span></a>
     <div class="nav-der">
       <div class="nav-links">
-        <a href="#resultados">Resultados</a>
         <a href="https://github.com/RobertoEstradah/Calculadora-de-funciones">GitHub</a>
+        <a href="https://robertoestradah.github.io/Portafolio/">Portafolio</a>
       </div>
       <button id="tema" class="tema" type="button" aria-label="Cambiar a tema oscuro">
         <svg class="luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -33,67 +33,63 @@
     </div>
   </nav>
 
-  <header class="hero">
-    <div class="hero-texto">
-      <h1>Deriva, integra y grafica cualquier función</h1>
-      <p class="lead">El mismo código Python del repositorio corre en tu navegador con Pyodide: SymPy para lo simbólico y SciPy para lo numérico. No hay servidor; la primera carga tarda unos segundos y después queda en caché.</p>
-      <p class="estado" aria-live="polite"><span class="punto" id="punto"></span><span id="estado">Cargando Python y SymPy…</span></p>
-      <ul class="pila">
-        <li><b>Simbólico</b> derivadas e integrales con <code>sympy.diff</code> e <code>integrate</code></li>
-        <li><b>Numérico</b> derivada centrada y <code>scipy.integrate.nquad</code></li>
-        <li><b>Gráfica</b> curva con una variable, superficie con dos</li>
-      </ul>
-    </div>
+  <header class="cabecera">
+    <h1>Derivadas, integrales y gráficas con SymPy, en tu navegador</h1>
+    <p class="sub">Funciones de 1 a 3 variables. Python real (SymPy y SciPy) con Pyodide, sin servidor. Hecho por Roberto Estrada.</p>
+  </header>
 
-    <form id="calc" class="tarjeta hero-tarjeta" autocomplete="off" novalidate>
-      <h2>Tu función</h2>
-      <label>f =
-        <input id="expr" class="campo mono" spellcheck="false" value="sin(sqrt(x^2 + y^2))" aria-describedby="ayuda" />
-      </label>
-      <p id="ayuda" class="ayuda">Usa <code>^</code> o <code>**</code> para potencias, y funciones como <code>sin</code>, <code>exp</code>, <code>log</code>, <code>sqrt</code>, <code>Abs</code>, con constantes <code>pi</code> y <code>E</code>.</p>
+  <div class="app">
+    <form id="calc" class="tarjeta entrada" autocomplete="off" novalidate>
+      <label class="rotulo-f" for="expr">Función f</label>
+      <input id="expr" class="campo campo-f mono" spellcheck="false" value="exp(-(x^2 + y^2)/2)*(1 + x)" aria-describedby="ayuda" />
+      <div id="previa" class="previa" aria-hidden="true"></div>
+      <p id="ayuda" class="ayuda">Potencias con <code>^</code> o <code>**</code>. Funciones como <code>sin</code>, <code>exp</code>, <code>log</code>, <code>sqrt</code>, <code>Abs</code>; constantes <code>pi</code> y <code>E</code>.</p>
       <label>Variables, separadas por comas
         <input id="vars" class="campo mono" spellcheck="false" value="x, y" />
       </label>
       <div id="rangos" class="rangos"></div>
-      <div class="acciones">
-        <button class="btn btn-pri" type="submit" id="calcular" disabled>Calcular</button>
-        <div class="ejemplos" role="group" aria-label="Ejemplos">
-          <button type="button" class="chip" data-expr="sin(sqrt(x^2 + y^2))" data-vars="x, y" data-lims="-6,6;-6,6" data-punto="1;2">Onda</button>
-          <button type="button" class="chip" data-expr="x*exp(-x)*sin(3*x)" data-vars="x" data-lims="0,6" data-punto="1">Oscilación</button>
-          <button type="button" class="chip" data-expr="x*exp(-(x^2 + y^2))" data-vars="x, y" data-lims="-2.5,2.5;-2.5,2.5" data-punto="0.5;0.5">Gaussiana</button>
-          <button type="button" class="chip" data-expr="x*y*z^2" data-vars="x, y, z" data-lims="0,1;0,2;0,3" data-punto="1;1;1">Tres variables</button>
-        </div>
+      <div class="accion">
+        <button class="btn btn-pri" type="submit" id="calcular" disabled>Cargando Python…</button>
+        <p class="estado" aria-live="polite"><span class="punto cargando" id="punto"></span><span id="estado">Cargando Python y SymPy…</span></p>
       </div>
       <p id="error" class="error" role="alert" hidden></p>
+      <div class="ejemplos" role="group" aria-label="Ejemplos">
+        <button type="button" class="chip" data-expr="exp(-(x^2 + y^2)/2)*(1 + x)" data-vars="x, y" data-lims="-2.5,2.5;-2.5,2.5" data-punto="0.5;0.5">Campana</button>
+        <button type="button" class="chip" data-expr="sin(sqrt(x^2 + y^2))" data-vars="x, y" data-lims="-6,6;-6,6" data-punto="1;2">Onda</button>
+        <button type="button" class="chip" data-expr="x*exp(-x)*sin(3*x)" data-vars="x" data-lims="0,6" data-punto="1">Oscilación</button>
+        <button type="button" class="chip" data-expr="x*y*z^2" data-vars="x, y, z" data-lims="0,1;0,2;0,3" data-punto="1;1;1">3 variables</button>
+      </div>
     </form>
-  </header>
 
-  <main id="resultados">
-    <section class="tarjeta" aria-labelledby="t-grafica">
+    <section class="tarjeta salida grafica-sec" aria-labelledby="t-grafica">
       <div class="cabeza">
         <h2 id="t-grafica">Gráfica</h2>
         <p class="nota" id="nota-grafica">Arrastra para girarla.</p>
       </div>
-      <div id="grafica" class="grafica" role="img" aria-label="Gráfica de la función"></div>
+      <p id="aviso-viejo" class="aviso-viejo" hidden>Muestra la función anterior · pulsa Calcular</p>
+      <div id="grafica" class="grafica" role="img" aria-label="Gráfica de la función"><div class="vacio">La gráfica aparece aquí al calcular.</div></div>
     </section>
+  </div>
 
-    <section class="tarjeta" aria-labelledby="t-res" aria-live="polite">
-      <h2 id="t-res">Resultados</h2>
-      <div id="funcion" class="funcion"></div>
-      <div id="filas" class="filas"></div>
-      <div class="integral-caja">
-        <p class="rotulo">Integral numérica sobre los límites</p>
-        <p id="integral" class="mono grande">—</p>
-      </div>
-    </section>
+  <main id="resultados" class="tarjeta salida resultados" aria-labelledby="t-res">
+    <h2 id="t-res">Resultados</h2>
+    <div id="funcion" class="funcion"></div>
+    <div id="filas" class="filas"><div class="vacio">Las derivadas e integrales aparecen aquí al calcular.</div></div>
+    <p id="nota-integral" class="nota" hidden></p>
+    <div class="integral-caja">
+      <div id="integral-rotulo" class="rotulo"></div>
+      <p id="integral" class="mono grande">—</p>
+    </div>
   </main>
 
   <footer>
-    <p>Roberto Estrada · <a href="https://github.com/RobertoEstradah/Calculadora-de-funciones">código</a> · <a href="https://robertoestradah.github.io/Portafolio/">portafolio</a></p>
+    <p><b>Cómo funciona:</b> Pyodide corre CPython en WebAssembly; un Web Worker carga el mismo <code>Funciones.py</code> del repositorio, así que la página y la versión de terminal hacen el mismo cálculo. <a href="https://github.com/RobertoEstradah/Calculadora-de-funciones#versión-web">Detalles en el README</a>.</p>
+    <p><a class="mas" href="https://robertoestradah.github.io/Portafolio/">Más proyectos de Roberto Estrada →</a></p>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/plotly.js-gl3d-dist-min@2.35.2/plotly-gl3d.min.js"></script>
+  <script src="/web/previa.js"></script>
   <script src="/web/app.js"></script>
 </body>
 </html>

@@ -14,6 +14,8 @@ El mismo `Funciones.py` corre en el navegador con [Pyodide](https://pyodide.org)
 
 - `web/worker.js`: carga Pyodide con SymPy en un Web Worker, para que la página no se congele mientras calcula. SciPy se carga después, porque solo lo usa la integral numérica. Si un cálculo tarda más de 20 s, se cancela y Python se reinicia.
 - `web/app.js`: formulario, fórmulas y gráfica.
+- `web/previa.js`: vista previa en LaTeX mientras se escribe, sin esperar a Python.
+- `tools/inicial.py`: precalcula el ejemplo con el que abre la página (`web/inicial.json`), para que se vea mientras carga Pyodide. Vuelve a correrlo si cambias ese ejemplo o `Funciones.py`.
 - `vercel.json`: sirve `web/index.html` en la raíz. El worker lee `Funciones.py` y `Calculos.py` de la raíz del repositorio, así que no hay copias del código.
 
 Para probarla en local, desde la raíz del repositorio:

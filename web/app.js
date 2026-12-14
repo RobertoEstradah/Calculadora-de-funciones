@@ -1,7 +1,7 @@
 // Interfaz de la calculadora: arma la entrada, se la pasa al worker de Python y pinta lo que vuelve.
 const $ = id => document.getElementById(id);
 const LIMITE_MS = 20000;  // si SymPy o SciPy tardan más, se reinicia el worker
-let worker, listo = false, scipy = false, id = 0, reloj, ultima, entradaUltima, primeraVez = true;
+let worker, listo = false, scipy = false, id = 0, reloj, ultima, entradaUltima, primeraVez = true, inicial;
 const valores = {};  // límites y punto por variable, para no perderlos al editar la lista de variables
 
 // ---------- estado y worker ----------
@@ -10,16 +10,36 @@ function estado(texto, tipo) {
   $('punto').className = 'punto ' + (tipo || '');
 }
 
+// botón y estado cuando no se está calculando nada
+function reposo() {
+  const b = $('calcular');
+  b.disabled = !listo;
+  b.textContent = listo ? 'Calcular' : 'Cargando Python…';
+  $('resultados').removeAttribute('aria-busy');
+  if (listo) estado(scipy ? 'Python, SymPy y SciPy listos' : 'Python listo · cargando SciPy para lo numérico…', scipy ? 'listo' : 'cargando');
+}
+
+function falloCarga() {
+  estado('Python no cargó', '');
+  const e = $('error');
+  e.hidden = false;
+  e.innerHTML = 'No se pudo cargar Python. Revisa la conexión y <button type="button" class="btn-txt">vuelve a intentar</button>.';
+  e.querySelector('button').onclick = () => { mostrarError(''); worker.terminate(); arrancar(); };
+}
+
 function arrancar() {
   listo = scipy = false;
-  $('calcular').disabled = true;
+  reposo();
   estado('Cargando Python y SymPy…', 'cargando');
   worker = new Worker('/web/worker.js');
+  worker.onerror = falloCarga;  // importScripts falla sin conexión al CDN
   worker.onmessage = ({ data }) => {
-    if (data.tipo === 'listo') { listo = true; $('calcular').disabled = false; estado('Python listo · cargando SciPy para lo numérico…', 'cargando');
-      if (primeraVez) { primeraVez = false; calcular(); } }  // tras cancelar no se repite el cálculo lento
-    else if (data.tipo === 'scipy') { scipy = true; estado('Python, SymPy y SciPy listos', 'listo'); if (ultima && !ultima.error) pedir('numerica', entradaUltima); }
-    else if (data.tipo === 'fallo') estado('No se pudo cargar Python: ' + data.error, '');
+    if (data.tipo === 'listo') { listo = true; reposo();
+      // la primera vez solo se calcula si ya cambiaron la función mientras cargaba; tras cancelar no se repite
+      if (primeraVez) { primeraVez = false; if (!mismaQueInicial()) calcular(); } }
+    else if (data.tipo === 'scipy') { scipy = true; if ($('calcular').textContent === 'Calculando…') return;  // el cálculo en curso pedirá su integral
+      reposo(); if (ultima && ultima.integral == null) { pintarIntegral({ espera: 'Calculando con SciPy…' }); pedir('numerica', entradaUltima); } }
+    else if (data.tipo === 'fallo') falloCarga();
     else if (data.id === id) { clearTimeout(reloj); data.tipo === 'simbolico' ? pintar(data) : pintarIntegral(data); }
   };
 }
@@ -60,41 +80,67 @@ function filasRango() {
 
 function leerEntrada() {
   const vs = listaVars();
-  if (!vs.length) throw new Error('Escribe al menos una variable.');
-  if (vs.length > 3) throw new Error('La calculadora trabaja con 1 a 3 variables.');
-  const num = (t, que) => { const n = Number(String(t).replace(',', '.')); if (t === '' || !isFinite(n)) throw new Error(`«${t}» no es un número (${que}).`); return n; };
+  const falla = (texto, campo) => { const e = new Error(texto); e.campo = campo; throw e; };
+  if (!vs.length) falla('Escribe al menos una variable.', $('vars'));
+  if (vs.length > 3) falla('La calculadora trabaja con 1 a 3 variables.', $('vars'));
+  const num = (i, k, que) => {
+    const t = valores[vs[i]][k], n = Number(String(t).replace(',', '.'));
+    if (t === '' || !isFinite(n)) falla(`«${t}» no es un número (${que}).`, $('rangos').children[i]?.querySelector(`[data-k="${k}"]`));
+    return n;
+  };
   return {
     expresion: $('expr').value,
     variables: vs.join(','),
-    limites: vs.map(v => [num(valores[v].a, `${v} desde`), num(valores[v].b, `${v} hasta`)]),
-    punto: vs.map(v => num(valores[v].p, `punto de ${v}`)),
+    limites: vs.map((v, i) => [num(i, 'a', `${v} desde`), num(i, 'b', `${v} hasta`)]),
+    punto: vs.map((v, i) => num(i, 'p', `punto de ${v}`)),
   };
 }
 
 function calcular() {
   if (!listo) return;
-  try { entradaUltima = leerEntrada(); } catch (e) { mostrarError(e.message); return; }
+  try { entradaUltima = leerEntrada(); } catch (e) { mostrarError(e.message, e.campo); e.campo?.focus(); return; }
   mostrarError('');
   $('calcular').disabled = true;
+  $('calcular').textContent = 'Calculando…';
+  estado('Calculando…', 'cargando');
+  $('resultados').setAttribute('aria-busy', 'true');
   pedir('simbolico', entradaUltima);
 }
 
-function mostrarError(texto) {
+function mostrarError(texto, campo = $('expr')) {
   $('error').hidden = !texto;
   $('error').textContent = texto;
-  $('expr').setAttribute('aria-invalid', texto ? 'true' : 'false');
-  if (texto) $('calcular').disabled = !listo;
+  document.querySelectorAll('.campo[aria-invalid]').forEach(c => c.removeAttribute('aria-invalid'));
+  if (texto && campo) campo.setAttribute('aria-invalid', 'true');
+  if (texto) { reposo(); marcarViejo(); }
+}
+
+// si lo escrito ya no es lo que se calculó, el resultado se atenúa y lo dice
+function marcarViejo() {
+  let viejo = false;
+  try { viejo = !!ultima && !ultima.error && JSON.stringify(leerEntrada()) !== JSON.stringify(entradaUltima); } catch (e) { viejo = !!ultima; }
+  if (!$('error').hidden && ultima) viejo = true;
+  document.querySelector('.grafica-sec').classList.toggle('viejo', viejo);
+  $('resultados').classList.toggle('viejo', viejo);
+  $('aviso-viejo').hidden = !viejo;
 }
 
 // ---------- resultados ----------
 const tex = (el, s, display) => katex.render(s, el, { throwOnError: false, displayMode: !!display });
 const fmt = v => v == null ? '—' : String(+v.toPrecision(8)).replace('-', '−');
+const num = v => String(v).replace('-', '−');
 
-function pintar(r) {
-  $('calcular').disabled = false;
-  ultima = r;
+function mismaQueInicial() {
+  try { return !!inicial && JSON.stringify(leerEntrada()) === JSON.stringify(inicial.entrada); } catch (e) { return false; }
+}
+
+function pintar(r, guardado) {
   if (r.error) { mostrarError(r.error); return; }
-  const vs = r.vars.join(', ');
+  ultima = r;
+  mostrarError('');
+  reposo();
+  marcarViejo();
+  const vs = r.vars.join(', '), punto = entradaUltima.punto.map(num).join(', ');
   tex($('funcion'), `f(${vs}) = ${r.funcion}`, true);
   $('filas').replaceChildren(...r.filas.map(f => {
     const d = document.createElement('div');
@@ -103,22 +149,30 @@ function pintar(r) {
     d.querySelector('h3').textContent = `Respecto a ${f.var}`;
     const [fd, fi] = d.querySelectorAll('.formula');
     tex(fd, `\\frac{\\partial f}{\\partial ${f.var}} = ${f.derivada}`);
-    tex(fi, `\\int f\\,d${f.var} = ${f.integral}`);
-    d.querySelector('.cifras').innerHTML = `<span>en el punto, numérica <b></b></span><span>exacta <b></b></span>`
-      + (f.cerrada ? '' : '<span>SymPy no encontró una forma cerrada para la integral</span>');
+    if (f.cerrada) tex(fi, `\\int f\\,d${f.var} = ${f.integral}`); else fi.remove();  // sin forma cerrada solo repetiría ∫ f
+    d.querySelector('.cifras').innerHTML = `<span>en (${punto}): numérica <b></b></span><span>exacta <b></b></span><span>diferencia <i></i></span>`;
     const [bn, be] = d.querySelectorAll('.cifras b');
     bn.textContent = fmt(f.num); be.textContent = fmt(f.exacta);
+    d.querySelector('.cifras i').textContent = f.num == null || f.exacta == null ? '—' : Math.abs(f.num - f.exacta).toExponential(1).replace('-', '−');
     return d;
   }));
+  const sinCerrada = r.filas.filter(f => !f.cerrada).map(f => f.var);
+  $('nota-integral').hidden = !sinCerrada.length;
+  $('nota-integral').textContent = `SymPy no encontró una forma cerrada para la integral respecto a ${sinCerrada.join(', ')}.`;
+  // la integral numérica con su dominio: ∫ de a a b, ∬ sobre [a,b]×[c,d], ∭ …
+  const L = entradaUltima.limites, dif = ['', 'dA', 'dV'][L.length - 1] || `d${r.vars[0]}`;
+  tex($('integral-rotulo'), L.length === 1 ? `\\int_{${L[0][0]}}^{${L[0][1]}} f\\,d${r.vars[0]} =`
+    : `${['\\iint', '\\iiint'][L.length - 2]}_{${L.map(l => `[${l[0]},\\,${l[1]}]`).join('\\times')}} f\\,${dif} =`);
   graficar(r);
-  if (scipy) pedir('numerica', entradaUltima);
-  else pintarIntegral({ espera: true });
+  if (guardado) pintarIntegral(r);
+  else { pintarIntegral({ espera: scipy ? 'Calculando con SciPy…' : 'Se calcula cuando cargue SciPy…' }); if (scipy) pedir('numerica', entradaUltima); }
 }
 
 function pintarIntegral(r) {
+  if (ultima && r.integral != null) ultima.integral = r.integral;
   const el = $('integral');
   el.classList.toggle('espera', !!(r.espera || r.error));
-  el.textContent = r.espera ? 'Calculando cuando cargue SciPy…' : r.error ? `No se pudo: ${r.error}` : fmt(r.integral);
+  el.textContent = r.espera ? r.espera : r.error ? `No se pudo: ${r.error}` : fmt(r.integral);
 }
 
 // ---------- gráfica ----------
@@ -130,8 +184,13 @@ function graficar(r) {
     Plotly.purge(caja);
     caja.innerHTML = `<div class="vacio">Con ${r.vars.length} variables no hay gráfica: se puede graficar con una o dos.</div>`;
     $('nota-grafica').textContent = '';
+    caja.setAttribute('aria-label', 'Sin gráfica para 3 variables');
     return;
   }
+  const L = entradaUltima.limites;
+  caja.setAttribute('aria-label', `${r.grafica.z ? 'Superficie' : 'Curva'} de f(${r.vars.join(', ')}) para `
+    + r.vars.map((v, i) => `${v} de ${num(L[i][0])} a ${num(L[i][1])}`).join(', '));
+  const angosta = innerWidth <= 600;
   caja.textContent = '';
   Plotly.purge(caja);  // Plotly.react sobre una superficie 3D ya dibujada la deja en blanco: se dibuja de cero
   const ejes = { gridcolor: c('--line'), zerolinecolor: c('--line'), color: c('--muted') };
@@ -143,8 +202,8 @@ function graficar(r) {
     Plotly.newPlot(caja, [{ type: 'surface', x: g.x, y: g.y, z: g.z, colorscale: escala, showscale: false,
       contours: { z: { show: true, usecolormap: true, project: { z: true } } } }],
       { ...base, margin: { l: 0, r: 0, t: 0, b: 0 },
-        scene: { xaxis: { ...ejes, title: vx }, yaxis: { ...ejes, title: vy }, zaxis: { ...ejes, title: 'f' }, camera: { eye: { x: 1.5, y: 1.5, z: 0.9 } } } },
-      { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['toImage'] });
+        scene: { xaxis: { ...ejes, title: vx }, yaxis: { ...ejes, title: vy }, zaxis: { ...ejes, title: 'f' }, camera: { eye: angosta ? { x: 1.9, y: 1.9, z: 1.15 } : { x: 1.5, y: 1.5, z: 0.9 } } } },
+      { displaylogo: false, responsive: true, displayModeBar: !angosta, modeBarButtonsToRemove: ['toImage'] });
   } else {
     $('nota-grafica').textContent = 'Pasa el cursor para leer valores.';
     Plotly.newPlot(caja, [{ type: 'scatter', mode: 'lines', x: g.x, y: g.y, line: { color: c('--dato'), width: 3 }, hovertemplate: `${vx} = %{x:.4g}<br>f = %{y:.4g}<extra></extra>` }],
@@ -153,7 +212,17 @@ function graficar(r) {
   }
 }
 
+// ---------- vista previa ----------
+function previa() {
+  const el = $('previa'), tex = aLatex($('expr').value);
+  el.classList.toggle('vacia', !tex);
+  if (tex) katex.render(`f = ${tex}`, el, { throwOnError: false });
+  else el.textContent = $('expr').value.trim() ? 'Sigue escribiendo… la vista previa aparece cuando la expresión está completa.' : 'Escribe una función.';
+}
+
 // ---------- eventos ----------
+$('expr').addEventListener('input', previa);
+$('calc').addEventListener('input', marcarViejo);
 $('calc').addEventListener('submit', e => { e.preventDefault(); calcular(); });
 $('vars').addEventListener('input', filasRango);
 document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
@@ -162,6 +231,7 @@ document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () =
   const lims = b.dataset.lims.split(';'), pts = b.dataset.punto.split(';');
   listaVars().forEach((v, i) => { const [a, z] = lims[i].split(','); valores[v] = { a, b: z, p: pts[i] }; });
   filasRango();
+  previa();
   calcular();
 }));
 
@@ -175,6 +245,15 @@ botonTema.addEventListener('click', () => {
 });
 rotular();
 
-Object.assign(valores, { x: { a: '-6', b: '6', p: '1' }, y: { a: '-6', b: '6', p: '2' } });
+Object.assign(valores, { x: { a: '-2.5', b: '2.5', p: '0.5' }, y: { a: '-2.5', b: '2.5', p: '0.5' } });
 filasRango();
+previa();
 arrancar();
+// mientras carga Python, el ejemplo inicial ya calculado (tools/inicial.py) se ve de inmediato
+fetch('/web/inicial.json').then(r => r.json()).then(r => {
+  inicial = r;
+  if (ultima || !mismaQueInicial()) return;  // ya hay un resultado propio o la función cambió
+  entradaUltima = r.entrada;
+  pintar(r, true);
+  if (!listo) estado('Ejemplo listo · cargando Python…', 'cargando');
+}).catch(() => {});
