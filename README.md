@@ -6,6 +6,8 @@ Calculadora para funciones de una a tres variables. Deriva e integra en forma si
 
 ## Versión web
 
+**En vivo:** https://calculadora-de-funciones.vercel.app/
+
 El mismo `Funciones.py` corre en el navegador con [Pyodide](https://pyodide.org), sin servidor. La página muestra a la vez todas las derivadas e integrales simbólicas (en LaTeX, con KaTeX), la derivada numérica comparada con la exacta en un punto, la integral numérica sobre los límites y una gráfica que se puede girar (Plotly).
 
 ![Versión web](docs/web.png)
