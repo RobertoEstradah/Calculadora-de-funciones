@@ -133,20 +133,21 @@ function graficar(r) {
     return;
   }
   caja.textContent = '';
+  Plotly.purge(caja);  // Plotly.react sobre una superficie 3D ya dibujada la deja en blanco: se dibuja de cero
   const ejes = { gridcolor: c('--line'), zerolinecolor: c('--line'), color: c('--muted') };
   const base = { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: { family: c('--sans'), color: c('--text'), size: 12 } };
   const escala = [[0, c('--bg-2')], [0.5, '#A5A199'], [1, c('--dato')]];
   const g = r.grafica, [vx, vy] = r.vars;
   if (g.z) {
     $('nota-grafica').textContent = 'Arrastra para girarla.';
-    Plotly.react(caja, [{ type: 'surface', x: g.x, y: g.y, z: g.z, colorscale: escala, showscale: false,
+    Plotly.newPlot(caja, [{ type: 'surface', x: g.x, y: g.y, z: g.z, colorscale: escala, showscale: false,
       contours: { z: { show: true, usecolormap: true, project: { z: true } } } }],
       { ...base, margin: { l: 0, r: 0, t: 0, b: 0 },
         scene: { xaxis: { ...ejes, title: vx }, yaxis: { ...ejes, title: vy }, zaxis: { ...ejes, title: 'f' }, camera: { eye: { x: 1.5, y: 1.5, z: 0.9 } } } },
       { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['toImage'] });
   } else {
     $('nota-grafica').textContent = 'Pasa el cursor para leer valores.';
-    Plotly.react(caja, [{ type: 'scatter', mode: 'lines', x: g.x, y: g.y, line: { color: c('--dato'), width: 3 }, hovertemplate: `${vx} = %{x:.4g}<br>f = %{y:.4g}<extra></extra>` }],
+    Plotly.newPlot(caja, [{ type: 'scatter', mode: 'lines', x: g.x, y: g.y, line: { color: c('--dato'), width: 3 }, hovertemplate: `${vx} = %{x:.4g}<br>f = %{y:.4g}<extra></extra>` }],
       { ...base, margin: { l: 48, r: 12, t: 8, b: 40 }, xaxis: { ...ejes, title: vx }, yaxis: { ...ejes, title: `f(${vx})` } },
       { displaylogo: false, responsive: true, displayModeBar: false });
   }
