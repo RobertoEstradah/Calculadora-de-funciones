@@ -66,6 +66,12 @@
         <h2 id="t-grafica">Gráfica</h2>
         <p class="nota" id="nota-grafica">Arrastra para girarla.</p>
       </div>
+      <div class="exportar" id="exportar" role="group" aria-label="Exportar la gráfica" hidden>
+        <span class="nota">Exportar</span>
+        <button type="button" class="chip" data-formato="png">PNG</button>
+        <button type="button" class="chip" data-formato="svg">SVG</button>
+        <button type="button" class="chip" id="ver-codigo">Código Python</button>
+      </div>
       <p id="aviso-viejo" class="aviso-viejo" hidden>Muestra la función anterior · pulsa Calcular</p>
       <div id="grafica" class="grafica" role="img" aria-label="Gráfica de la función"><div class="vacio">La gráfica aparece aquí al calcular.</div></div>
     </section>
@@ -81,6 +87,20 @@
       <p id="integral" class="mono grande">—</p>
     </div>
   </main>
+
+  <dialog id="dialogo-codigo" class="dialogo" aria-labelledby="t-codigo">
+    <div class="cabeza">
+      <h2 id="t-codigo">Código Python de la gráfica</h2>
+      <form method="dialog"><button class="btn-txt" aria-label="Cerrar">Cerrar</button></form>
+    </div>
+    <p class="nota">Con Matplotlib, NumPy y SymPy (<code>pip install matplotlib numpy sympy</code>). Reproduce esta gráfica con la misma función y los mismos límites.</p>
+    <pre id="codigo" class="codigo mono" tabindex="0"></pre>
+    <div class="accion">
+      <button type="button" class="btn btn-pri" id="copiar-codigo">Copiar</button>
+      <button type="button" class="chip" id="bajar-codigo">Descargar .py</button>
+      <span class="nota" id="copiado" aria-live="polite"></span>
+    </div>
+  </dialog>
 
   <footer>
     <p><b>Cómo funciona:</b> Pyodide corre CPython en WebAssembly; un Web Worker carga el mismo <code>Funciones.py</code> del repositorio, así que la página y la versión de terminal hacen el mismo cálculo. <a href="https://github.com/RobertoEstradah/Calculadora-de-funciones#versión-web">Detalles en el README</a>.</p>

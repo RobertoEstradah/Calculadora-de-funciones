@@ -85,6 +85,12 @@ label { display: grid; gap: .3rem; font-size: .8rem; color: var(--muted); font-w
 .btn-txt { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 
 .grafica-sec { display: flex; flex-direction: column; }
+.exportar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .6rem; }
+.exportar[hidden] { display: none; }
+.dialogo { width: min(720px, 100% - 2rem); border: 1px solid var(--line); border-radius: 24px; background: var(--card); color: var(--text); padding: clamp(1.2rem, 3vw, 1.7rem); }
+.dialogo::backdrop { background: rgb(0 0 0 / .45); }
+.dialogo .nota { margin: .4rem 0 .8rem; }
+.codigo { margin: 0 0 1rem; padding: 1rem; background: var(--bg-2); border-radius: 16px; overflow: auto; max-height: 50vh; font-size: .82rem; line-height: 1.55; white-space: pre; }
 .cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .nota { margin: 0; font-size: .8rem; color: var(--muted); }
 .grafica { flex: 1; min-height: 440px; margin-top: .5rem; }

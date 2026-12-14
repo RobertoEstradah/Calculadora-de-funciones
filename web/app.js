@@ -185,12 +185,14 @@ function graficar(r) {
     caja.innerHTML = `<div class="vacio">Con ${r.vars.length} variables no hay gráfica: se puede graficar con una o dos.</div>`;
     $('nota-grafica').textContent = '';
     caja.setAttribute('aria-label', 'Sin gráfica para 3 variables');
+    $('exportar').hidden = true;
     return;
   }
   const L = entradaUltima.limites;
   caja.setAttribute('aria-label', `${r.grafica.z ? 'Superficie' : 'Curva'} de f(${r.vars.join(', ')}) para `
     + r.vars.map((v, i) => `${v} de ${num(L[i][0])} a ${num(L[i][1])}`).join(', '));
   const angosta = innerWidth <= 600;
+  $('exportar').hidden = false;
   caja.textContent = '';
   Plotly.purge(caja);  // Plotly.react sobre una superficie 3D ya dibujada la deja en blanco: se dibuja de cero
   const ejes = { gridcolor: c('--line'), zerolinecolor: c('--line'), color: c('--muted') };
@@ -212,6 +214,67 @@ function graficar(r) {
   }
 }
 
+// ---------- exportar ----------
+const NOMBRE = 'calculadora-de-funciones';
+const archivo = () => `${NOMBRE}-${entradaUltima.expresion.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'grafica'}`;
+
+// script que reproduce la gráfica: misma expresión (parse_expr con ^), mismos límites, colores de la página
+function codigoPython() {
+  const e = entradaUltima, vs = ultima.vars, L = e.limites, dos = vs.length === 2;
+  const M = vs.map(v => v + '_m').join(', ');  // mallas con nombre propio: no chocan con Z ni con las variables
+  const malla = dos
+    ? `${M} = np.meshgrid(np.linspace(${L[0][0]}, ${L[0][1]}, 200), np.linspace(${L[1][0]}, ${L[1][1]}, 200))
+F = f(${M}) * np.ones_like(${vs[0]}_m)  # ones_like: por si f es constante
+
+ax = plt.figure(figsize=(8, 6)).add_subplot(projection="3d")
+ax.plot_surface(${M}, F, cmap=colores, linewidth=0, antialiased=True)
+ax.set(xlabel="${vs[0]}", ylabel="${vs[1]}", zlabel="f")`
+    : `${vs[0]}_m = np.linspace(${L[0][0]}, ${L[0][1]}, 400)
+F = f(${vs[0]}_m) * np.ones_like(${vs[0]}_m)
+
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ax.plot(${vs[0]}_m, F, color="#D55E00", linewidth=2.5)
+ax.set(xlabel="${vs[0]}", ylabel="f(${vs[0]})")
+ax.grid(alpha=.3)`;
+  return `# f(${vs.join(', ')}) = ${e.expresion}
+# Exportado de ${location.origin}/
+import numpy as np
+import sympy as sp
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+from sympy.parsing.sympy_parser import parse_expr, standard_transformations, convert_xor
+
+${vs.join(', ')}${vs.length === 1 ? ',' : ''} = sp.symbols("${vs.join(' ')},")
+expresion = parse_expr(${JSON.stringify(e.expresion)}, local_dict={${vs.map(v => `"${v}": ${v}`).join(', ')}},
+                       transformations=standard_transformations + (convert_xor,))  # ^ como potencia
+f = sp.lambdify((${vs.join(', ')}${vs.length === 1 ? ',' : ''}), expresion, "numpy")
+colores = LinearSegmentedColormap.from_list("piedra", ["#EFEBE2", "#A5A199", "#D55E00"])
+
+${malla}
+plt.tight_layout()
+plt.show()
+`;
+}
+
+function bajar(nombre, contenido, tipo) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+  a.download = nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.querySelectorAll('[data-formato]').forEach(b => b.addEventListener('click', () =>
+  Plotly.downloadImage($('grafica'), { format: b.dataset.formato, filename: archivo(), width: 1600, height: 1100, scale: 1 })));
+$('ver-codigo').addEventListener('click', () => {
+  $('codigo').textContent = codigoPython();
+  $('copiado').textContent = '';
+  $('dialogo-codigo').showModal();
+});
+$('copiar-codigo').addEventListener('click', () => navigator.clipboard.writeText($('codigo').textContent)
+  .then(() => { $('copiado').textContent = 'Copiado'; }, () => { $('copiado').textContent = 'No se pudo copiar: selecciónalo a mano'; }));
+$('bajar-codigo').addEventListener('click', () => bajar(archivo() + '.py', $('codigo').textContent, 'text/x-python'));
+
 // ---------- vista previa ----------
 function previa() {
   const el = $('previa'), tex = aLatex($('expr').value);
@@ -225,7 +288,7 @@ $('expr').addEventListener('input', previa);
 $('calc').addEventListener('input', marcarViejo);
 $('calc').addEventListener('submit', e => { e.preventDefault(); calcular(); });
 $('vars').addEventListener('input', filasRango);
-document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('.ejemplos .chip').forEach(b => b.addEventListener('click', () => {
   $('expr').value = b.dataset.expr;
   $('vars').value = b.dataset.vars;
   const lims = b.dataset.lims.split(';'), pts = b.dataset.punto.split(';');
